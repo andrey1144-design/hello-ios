@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Распаковать архив
-        run: unzip -q -o HelloIOS.zip
+        run: if ls *.zip >/dev/null 2>&1; then unzip -q -o *.zip; fi
       - name: Установить XcodeGen
         run: brew install xcodegen
       - name: Создать проект
