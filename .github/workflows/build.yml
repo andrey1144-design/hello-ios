@@ -1,0 +1,30 @@
+name: Build IPA
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Распаковать архив
+        run: unzip -q -o HelloIOS.zip
+      - name: Установить XcodeGen
+        run: brew install xcodegen
+      - name: Создать проект
+        run: xcodegen generate
+      - name: Собрать без подписи
+        run: >
+          xcodebuild -project HelloIOS.xcodeproj -scheme HelloIOS
+          -configuration Release -sdk iphoneos
+          -destination 'generic/platform=iOS' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Упаковать IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/HelloIOS.app Payload/
+          zip -qr HelloIOS.ipa Payload
+      - name: Выложить в релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create build-${{ github.run_number }} HelloIOS.ipa --title "Сборка ${{ github.run_number }}"
